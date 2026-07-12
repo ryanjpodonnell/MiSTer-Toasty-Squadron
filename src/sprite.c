@@ -14,28 +14,47 @@ static float randf(void) {
 
 int sprites_load(Scene *sc, const char *assetsDir)
 {
+    sc->numSpecs = 0;
     for (int s = 0; s < NUM_SPECS; s++) {
         int nf = SPEC_FRAMES[s];
-        sc->specs[s].numFrames = nf;
-        sc->specs[s].frames = (SpriteFrame *)calloc(nf, sizeof(SpriteFrame));
-        if (!sc->specs[s].frames) {
+        SpriteFrame *frames = (SpriteFrame *)calloc(nf, sizeof(SpriteFrame));
+        if (!frames) {
             fprintf(stderr, "OOM allocating spec %d\n", s);
             return -1;
         }
-        for (int f = 0; f < nf; f++) {
+        int f = 0;
+        for (; f < nf; f++) {
             char path[512];
             snprintf(path, sizeof(path), "%s/asset%d/asset%d_%d.png",
                      assetsDir, s + 1, s + 1, f + 1);
             int w, h, ch;
             uint8_t *px = stbi_load(path, &w, &h, &ch, 4);
-            if (!px) {
-                fprintf(stderr, "Failed to load %s: %s\n", path, stbi_failure_reason());
-                return -1;
-            }
-            sc->specs[s].frames[f].pixels = px;
-            sc->specs[s].frames[f].w      = w;
-            sc->specs[s].frames[f].h      = h;
+            if (!px) break;
+            frames[f].pixels = px;
+            frames[f].w      = w;
+            frames[f].h      = h;
         }
+        if (f < nf) {
+            for (int k = 0; k < f; k++) stbi_image_free(frames[k].pixels);
+            free(frames);
+            if (f == 0 && s > 0) {
+                fprintf(stderr,
+                        "assets: set %d missing; running with %d sprite(s)\n",
+                        s + 1, sc->numSpecs);
+                break;
+            }
+            fprintf(stderr, "Failed to load %s/asset%d/asset%d_%d.png: %s\n",
+                    assetsDir, s + 1, s + 1, f + 1, stbi_failure_reason());
+            return -1;
+        }
+        sc->specs[s].frames    = frames;
+        sc->specs[s].numFrames = nf;
+        sc->numSpecs++;
+    }
+
+    if (sc->numSpecs < 1) {
+        fprintf(stderr, "No sprite assets found in '%s'\n", assetsDir);
+        return -1;
     }
 
     char moonPath[512];
@@ -73,9 +92,9 @@ void sprites_free(Scene *sc)
 
 void deck_shuffle(Scene *sc, int layer)
 {
-    for (int i = 0; i < NUM_SPECS; i++)
+    for (int i = 0; i < sc->numSpecs; i++)
         sc->deck[layer][i] = i;
-    for (int i = NUM_SPECS - 1; i > 0; i--) {
+    for (int i = sc->numSpecs - 1; i > 0; i--) {
         int j = rand() % (i + 1);
         int tmp = sc->deck[layer][i];
         sc->deck[layer][i] = sc->deck[layer][j];
@@ -86,7 +105,7 @@ void deck_shuffle(Scene *sc, int layer)
 
 int deck_pick(Scene *sc, int layer)
 {
-    if (sc->deckIdx[layer] >= NUM_SPECS)
+    if (sc->deckIdx[layer] >= sc->numSpecs)
         deck_shuffle(sc, layer);
     return sc->deck[layer][sc->deckIdx[layer]++];
 }
@@ -158,7 +177,7 @@ void sprite_spawn(Scene *sc, SpriteInst *inst)
     inst->x          = sx;
     inst->y          = sy;
     inst->vx         = -(float)fabs(speedRange * cos(angle));
-    inst->vy         =  (float)fabs(speedRange * sin(angle));
+    inst->vy         =  (float)fabs(speedRange * sin(angle)) * g_sx;
     inst->frameIndex = rand() % sp->numFrames;
     inst->frameTimer = 0.0f;
     inst->floatPhase = randf() * 360.0f;

@@ -17,11 +17,12 @@ static void draw_layer(FBDev *fb, Scene *sc, int layer)
         if (!frame->pixels) continue;
 
         int   pi          = (int)inst->floatPhase % FLOAT_TABLE_SZ;
-        float floatOffset = g_float_table[pi] * inst->floatAmp;
+        float floatOffset = g_float_table[pi] * inst->floatAmp * g_sx;
         int   drawY       = (int)(inst->y + floatOffset);
 
         fb_blit(fb, frame->pixels, frame->w, frame->h,
-                (int)inst->x, drawY, inst->width, inst->height, layer_a);
+                (int)(inst->x * g_sx), drawY,
+                (int)(inst->width * g_sx), inst->height, layer_a);
     }
 }
 
@@ -30,7 +31,8 @@ static void draw_moon(FBDev *fb, Scene *sc)
     Moon *m = &sc->moon;
     if (!m->pixels || !m->onScreen) return;
     fb_blit(fb, m->pixels, m->pw, m->ph,
-            (int)m->x, (int)m->y, m->width, m->height, 255);
+            (int)(m->x * g_sx), (int)m->y,
+            (int)(m->width * g_sx), (int)(m->height * g_sx), 255);
 }
 
 void render_bg(FBDev *fb, Scene *sc)

@@ -8,14 +8,19 @@
 #include "config.h"
 
 #define HINTS_TIMEOUT   8.0
-#define OSD_PAD         3
-#define SAFE_X          32
-#define SAFE_Y          20
 #define NP_TIMEOUT      3.5
 
-/* Cover art display size on screen (PAR-corrected) */
-#define COVER_W         64
-#define COVER_H         ((int)(COVER_W * g_pixel_aspect_r))
+#define OSD_PAD_BASE    3
+#define SAFE_X_BASE     32
+#define SAFE_Y_BASE     20
+#define COVER_W_BASE    64
+
+#define OSD_PAD  (OSD_PAD_BASE * g_ui_scale)
+#define SAFE_X   (SAFE_X_BASE  * g_ui_scale)
+#define SAFE_Y   (SAFE_Y_BASE  * g_ui_scale)
+
+#define COVER_W  ((int)(COVER_W_BASE * g_sx))
+#define COVER_H  ((int)(COVER_W_BASE * g_pixel_aspect_r))
 
 static const char HINT_TEXT[]    = "A:clock  Y:date  B:exit  dpad:music";
 static const char CONFIRM_TEXT[] = "Exit? [A: yes   B: no]";
@@ -135,47 +140,54 @@ void osd_update(OSDState *o, double now)
              "%02d/%02d/%04d", tm->tm_mday, tm->tm_mon + 1, tm->tm_year + 1900);
 }
 
+static void draw_confirm_dialog(FBDev *fb)
+{
+    int scale = 2 * g_ui_scale;
+    int pad   = 12 * g_ui_scale;
+    int tw    = (int)strlen(CONFIRM_TEXT) * 8 * scale;
+    int th    = 8 * scale;
+    int cx    = (fb->width  - tw) / 2;
+    int cy    = (fb->height - th) / 2;
+    fb_fill_rect_alpha(fb, cx - pad, cy - pad, tw + 2 * pad, th + 2 * pad, 0, 0, 0, 210);
+    draw_text(fb, cx, cy, CONFIRM_TEXT, scale, 255, 220, 80, 240);
+}
+
 void osd_draw(const OSDState *o, FBDev *fb)
 {
     /* ── exit confirmation ── */
     if (o->confirm_exit) {
-        int scale = 2;
-        int tw    = (int)strlen(CONFIRM_TEXT) * 8 * scale;
-        int th    = 8 * scale;
-        int cx    = (SCREEN_W - tw) / 2;
-        int cy    = (SCREEN_H - th) / 2;
-        fb_fill_rect_alpha(fb, cx - 12, cy - 12, tw + 24, th + 24, 0, 0, 0, 210);
-        draw_text(fb, cx, cy, CONFIRM_TEXT, scale, 255, 220, 80, 240);
+        draw_confirm_dialog(fb);
         return;  /* don't draw anything else while confirming */
     }
 
     /* ── clock ── */
     if (o->clock_pos != CLOCK_OFF) {
-        int scale = (o->clock_pos == CLOCK_CENTER) ? 4 : 2;
+        int scale = ((o->clock_pos == CLOCK_CENTER) ? 4 : 2) * g_ui_scale;
         int tw    = (int)strlen(o->clock_str) * 8 * scale;
         int th    = 8 * scale;
         int cx, cy;
 
         switch (o->clock_pos) {
-        case CLOCK_BOTTOM_RIGHT: cx = SCREEN_W - tw - SAFE_X; cy = SCREEN_H - th - SAFE_Y; break;
-        case CLOCK_BOTTOM_LEFT:  cx = SAFE_X;                 cy = SCREEN_H - th - SAFE_Y; break;
-        case CLOCK_TOP_RIGHT:    cx = SCREEN_W - tw - SAFE_X; cy = SAFE_Y;                 break;
-        case CLOCK_TOP_LEFT:     cx = SAFE_X;                 cy = SAFE_Y;                 break;
-        case CLOCK_CENTER:       cx = (SCREEN_W - tw) / 2;  cy = (SCREEN_H - th) / 2;  break;
+        case CLOCK_BOTTOM_RIGHT: cx = fb->width - tw - SAFE_X; cy = SCREEN_H - th - SAFE_Y; break;
+        case CLOCK_BOTTOM_LEFT:  cx = SAFE_X;                  cy = SCREEN_H - th - SAFE_Y; break;
+        case CLOCK_TOP_RIGHT:    cx = fb->width - tw - SAFE_X; cy = SAFE_Y;                 break;
+        case CLOCK_TOP_LEFT:     cx = SAFE_X;                  cy = SAFE_Y;                 break;
+        case CLOCK_CENTER:       cx = (fb->width - tw) / 2;    cy = (SCREEN_H - th) / 2;    break;
         default:                 cx = cy = 0; break;
         }
 
         draw_text(fb, cx, cy, o->clock_str, scale, 255, 255, 255, 220);
 
         if (o->date_visible) {
-            int ds  = 1;
+            int ds  = 1 * g_ui_scale;
             int dtw = (int)strlen(o->date_str) * 8 * ds;
             int dth = 8 * ds;
+            int gap = 5 * g_ui_scale;
             int dx  = cx + (tw - dtw) / 2;
             int dy  = (o->clock_pos == CLOCK_BOTTOM_RIGHT ||
                        o->clock_pos == CLOCK_BOTTOM_LEFT)
-                      ? cy - dth - 5
-                      : cy + th + 5;
+                      ? cy - dth - gap
+                      : cy + th + gap;
             draw_text(fb, dx, dy, o->date_str, ds, 220, 220, 180, 200);
         }
     }
@@ -185,30 +197,26 @@ void osd_draw(const OSDState *o, FBDev *fb)
         if (o->cover_px)
             draw_cover(fb, o, SAFE_X, SAFE_Y);
 
-        int text_x = o->cover_px ? (SAFE_X + COVER_W + 6) : SAFE_X;
+        int text_x = o->cover_px ? (SAFE_X + COVER_W + 6 * g_ui_scale) : SAFE_X;
+        int row    = 12 * g_ui_scale;
         /* Composer on top row (yellow), title below (white) */
         if (o->np_composer[0])
-            draw_text_bg(fb, text_x, SAFE_Y,      o->np_composer, 1, 255, 220,  80, 230);
-        draw_text_bg(    fb, text_x, SAFE_Y + 12, o->np_title,    1, 220, 220, 220, 220);
+            draw_text_bg(fb, text_x, SAFE_Y,       o->np_composer, g_ui_scale, 255, 220,  80, 230);
+        draw_text_bg(    fb, text_x, SAFE_Y + row, o->np_title,    g_ui_scale, 220, 220, 220, 220);
     }
 
     /* ── hint bar ── */
     if (o->hints_visible) {
-        int tw = (int)strlen(HINT_TEXT) * 8;
-        int x  = (SCREEN_W - tw) / 2;
-        int y  = SCREEN_H - 8 - SAFE_Y;
-        draw_text_bg(fb, x, y, HINT_TEXT, 1, 200, 200, 200, 200);
+        int scale = 1 * g_ui_scale;
+        int tw = (int)strlen(HINT_TEXT) * 8 * scale;
+        int x  = (fb->width - tw) / 2;
+        int y  = SCREEN_H - 8 * scale - SAFE_Y;
+        draw_text_bg(fb, x, y, HINT_TEXT, scale, 200, 200, 200, 200);
     }
 }
 
 void osd_draw_confirm(const OSDState *o, FBDev *fb)
 {
     if (!o->confirm_exit) return;
-    int scale = 2;
-    int tw    = (int)strlen(CONFIRM_TEXT) * 8 * scale;
-    int th    = 8 * scale;
-    int cx    = (SCREEN_W - tw) / 2;
-    int cy    = (SCREEN_H - th) / 2;
-    fb_fill_rect_alpha(fb, cx - 12, cy - 12, tw + 24, th + 24, 0, 0, 0, 210);
-    draw_text(fb, cx, cy, CONFIRM_TEXT, scale, 255, 220, 80, 240);
+    draw_confirm_dialog(fb);
 }

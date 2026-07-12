@@ -2,13 +2,15 @@ MiSTer Toasty Squadron v1.0
 ===========================
 
 Our reimagined take on the classic Flying Toasters, Toasty Squadron brings
-the iconic screensaver to CRT TVs through MiSTer FPGA. Animated sprites drift
+the iconic screensaver to your TV through MiSTer FPGA. Animated sprites drift
 across the screen while classical music plays, creating an authentic retro
 experience. Features include a real-time clock, a now-playing banner with
 cover art, and full gamepad support.
 
-Designed and tested exclusively on a CRT TV. All visuals and proportions are
-tuned for CRT output via MiSTer's direct video.
+Works on both CRT (MiSTer direct video) and HDMI displays such as OLED TVs.
+The layout scales to the framebuffer and auto-detects pixel-aspect correction:
+a 640-wide framebuffer (direct video / CRT) uses 4:3 correction, while any
+other size (HDMI) is treated as square pixels.
 
 
 INSTALLATION
@@ -66,6 +68,10 @@ https://pudding.studio
 
 CHANGELOG
 ---------
+
+Unreleased
+  - HDMI / OLED support: layout and sprites scale to the framebuffer, with
+    auto pixel-aspect correction (CRT 4:3 vs. HDMI square pixels)
 
 v1.0
   - Auto-update: About screen checks for new releases and installs

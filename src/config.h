@@ -7,13 +7,10 @@
 #define NUM_SPECS       15
 #define FLOAT_TABLE_SZ  360
 
-/* Runtime screen height and pixel aspect ratio — set from framebuffer at startup.
-   PAR formula for 4:3 display: (4 * height) / (3 * 640)
-     288 lines (PAL CRT)  → 0.60
-     240 lines (NTSC CRT) → 0.50
-     480 lines (VGA CRT)  → 1.00  */
 extern int   g_screen_h;
 extern float g_pixel_aspect_r;
+extern float g_sx;
+extern int   g_ui_scale;
 #define SCREEN_H       g_screen_h
 #define PIXEL_ASPECT_R g_pixel_aspect_r
 

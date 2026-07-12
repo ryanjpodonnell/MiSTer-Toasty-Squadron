@@ -205,21 +205,25 @@ void about_draw(FBDev *fb)
     static const char LINE1[] = "made over the weekends at pudding";
     static const char LINE2[] = "https://pudding.studio";
 
-    const int ts  = 2;
-    const int s1  = 1;
+    const int ts  = 2 * g_ui_scale;
+    const int s1  = 1 * g_ui_scale;
     const int tch = 8 * ts;
     const int sch = 8 * s1;
-    const int gap = 8;
-    const int lsp = 4;
+    const int gap = 8 * g_ui_scale;
+    const int lsp = 4 * g_ui_scale;
+    const int tgap = 6 * g_ui_scale;
 
-    int total_h = g_h + gap + tch + 6 + sch + lsp + sch;
-    int dx = (fb->width - g_w) / 2;
+    int iw = g_w * g_ui_scale;
+    int ih = g_h * g_ui_scale;
+
+    int total_h = ih + gap + tch + tgap + sch + lsp + sch;
+    int dx = (fb->width - iw) / 2;
     int dy = (fb->height - total_h) / 2;
 
-    fb_blit(fb, g_px, g_w, g_h, dx, dy, g_w, g_h, 255);
+    fb_blit(fb, g_px, g_w, g_h, dx, dy, iw, ih, 255);
 
-    int tty = dy + g_h + gap;
-    int ty1 = tty + tch + 6;
+    int tty = dy + ih + gap;
+    int ty1 = tty + tch + tgap;
     int ty2 = ty1 + sch + lsp;
     int ttx = (fb->width - (int)strlen(TITLE) * 8 * ts) / 2;
     int tx1 = (fb->width - (int)strlen(LINE1) * 8 * s1) / 2;
@@ -240,8 +244,10 @@ void about_draw(FBDev *fb)
     InstallState is = g_inst_state;
     pthread_mutex_unlock(&g_inst_mutex);
 
-    const int lx    = 32;
-    const int safe_y = fb->height - 8 - 20;
+    const int vs     = 1 * g_ui_scale;
+    const int lx     = 32 * g_ui_scale;
+    const int safe_y = fb->height - 8 * vs - 20 * g_ui_scale;
+    const int line2  = 14 * g_ui_scale;
 
     char installed[48];
     snprintf(installed, sizeof(installed), "%s Installed", APP_VERSION);
@@ -252,20 +258,20 @@ void about_draw(FBDev *fb)
         const char *dots = (dot_frame / 20 % 3 == 0) ? "." : (dot_frame / 20 % 3 == 1) ? ".." : "...";
         char dl[48];
         snprintf(dl, sizeof(dl), "downloading %s", dots);
-        draw_text(fb, lx, safe_y - 14, installed, 1, 120, 120, 120, 180);
-        draw_text(fb, lx, safe_y, dl, 1, 80, 180, 80, 220);
+        draw_text(fb, lx, safe_y - line2, installed, vs, 120, 120, 120, 180);
+        draw_text(fb, lx, safe_y, dl, vs, 80, 180, 80, 220);
     } else if (is == INST_DONE) {
-        draw_text(fb, lx, safe_y - 14, installed, 1, 120, 120, 120, 180);
-        draw_text(fb, lx, safe_y, "update installed   restart app to apply", 1, 80, 180, 80, 220);
+        draw_text(fb, lx, safe_y - line2, installed, vs, 120, 120, 120, 180);
+        draw_text(fb, lx, safe_y, "update installed   restart app to apply", vs, 80, 180, 80, 220);
     } else if (is == INST_FAILED) {
-        draw_text(fb, lx, safe_y - 14, installed, 1, 120, 120, 120, 180);
-        draw_text(fb, lx, safe_y, "download failed", 1, 200, 60, 60, 220);
+        draw_text(fb, lx, safe_y - line2, installed, vs, 120, 120, 120, 180);
+        draw_text(fb, lx, safe_y, "download failed", vs, 200, 60, 60, 220);
     } else if (us == UPD_AVAILABLE) {
-        draw_text(fb, lx, safe_y - 14, installed, 1, 120, 120, 120, 180);
+        draw_text(fb, lx, safe_y - line2, installed, vs, 120, 120, 120, 180);
         char upd[64];
         snprintf(upd, sizeof(upd), "%s available   A: install", latest);
-        draw_text(fb, lx, safe_y, upd, 1, 220, 150, 40, 220);
+        draw_text(fb, lx, safe_y, upd, vs, 220, 150, 40, 220);
     } else {
-        draw_text(fb, lx, safe_y, installed, 1, 120, 120, 120, 180);
+        draw_text(fb, lx, safe_y, installed, vs, 120, 120, 120, 180);
     }
 }

@@ -38,6 +38,7 @@ typedef struct {
 
 typedef struct {
     SpriteSpec specs[NUM_SPECS];
+    int        numSpecs;
     SpriteInst pool[MAX_SPRITES];
     int        poolSize;
     int        deck[NUM_LAYERS][NUM_SPECS];

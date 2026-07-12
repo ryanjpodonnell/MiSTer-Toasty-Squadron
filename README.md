@@ -1,8 +1,8 @@
 # MiSTer Toasty Squadron
 
-Our reimagined take on the classic Flying Toasters, **[Toasty Squadron](http://toastysquadron.com)** is an ongoing project that brings the iconic screensaver to CRT TVs through MiSTer FPGA. Animated sprites drift across the screen while classical music plays, creating an authentic retro experience. Features include a real-time clock, a now-playing banner with cover art, and full gamepad support.
+Our reimagined take on the classic Flying Toasters, **[Toasty Squadron](http://toastysquadron.com)** is an ongoing project that brings the iconic screensaver to your TV through MiSTer FPGA. Animated sprites drift across the screen while classical music plays, creating an authentic retro experience. Features include a real-time clock, a now-playing banner with cover art, and full gamepad support.
 
-> Designed and tested exclusively on a CRT TV. All visuals and proportions are tuned for CRT output via MiSTer's direct video. Results on other displays may vary.
+> Works on both CRT (via MiSTer's direct video) and HDMI displays such as OLED TVs. The layout scales to the framebuffer and auto-detects pixel-aspect correction: a 640-wide framebuffer (direct video / CRT) uses 4:3 correction, while any other size (HDMI) is treated as square pixels.
 
 ## Installation
 
@@ -65,6 +65,9 @@ make arm
 Cross-compiles for `arm-linux-gnueabihf` targeting glibc 2.31 (MiSTer's DE10-Nano).
 
 ## Changelog
+
+### Unreleased
+- HDMI / OLED support: layout and sprites scale to the framebuffer, with auto pixel-aspect correction (CRT 4:3 vs. HDMI square pixels)
 
 ### v1.0
 - Auto-update: About screen checks for new releases and installs with one button press

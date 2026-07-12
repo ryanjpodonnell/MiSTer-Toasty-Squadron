@@ -27,6 +27,7 @@
 #include <termios.h>
 #include <linux/input.h>
 #include <linux/kd.h>
+#include <math.h>
 #include "config.h"
 #include "fb.h"
 #include "sprite.h"
@@ -37,8 +38,16 @@
 #include "id3cover.h"
 #include "about.h"
 
-int   g_screen_h      = 288;
+int   g_screen_h       = 288;
 float g_pixel_aspect_r = 0.60f;
+float g_sx             = 1.0f;
+int   g_ui_scale       = 1;
+
+static float resolve_display_ar(int fb_w, int fb_h)
+{
+    if (fb_w == 640) return 4.0f / 3.0f;
+    return fb_h > 0 ? (float)fb_w / (float)fb_h : 4.0f / 3.0f;
+}
 
 static volatile int g_running = 1;
 static void on_signal(int s) { (void)s; g_running = 0; }
@@ -186,11 +195,19 @@ int main(void)
         return 1;
     }
     g_screen_h       = fb.height;
-    g_pixel_aspect_r = (float)(4 * fb.height) / (3.0f * 640.0f);
+    {
+        float ar = resolve_display_ar(fb.width, fb.height);
+        g_sx             = (float)fb.width / 640.0f;
+        g_pixel_aspect_r = ar * (float)fb.height / 640.0f;
+        g_ui_scale       = (int)lroundf(g_sx);
+        if (g_ui_scale < 1) g_ui_scale = 1;
+    }
     /* Black out screen immediately — hides the shell terminal text */
     memcpy(fb.mem, fb.back, (size_t)fb.stride * fb.height);
-    fprintf(stderr, "Framebuffer: %dx%d stride=%d PAR=%.2f\n",
-            fb.width, fb.height, fb.stride, g_pixel_aspect_r);
+    fprintf(stderr, "Framebuffer: %dx%d stride=%d AR=%.3f PAR=%.2f sx=%.2f ui=%d\n",
+            fb.width, fb.height, fb.stride,
+            (float)fb.width / (float)(fb.height ? fb.height : 1),
+            g_pixel_aspect_r, g_sx, g_ui_scale);
 
     input_open_all();
 
